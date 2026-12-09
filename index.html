@@ -381,7 +381,7 @@ function statusText(p){
 /* ── 금액 카운트업 + 게이지 ── */
 function animateTo(total, loud){
   const from = shown, diff = total - from; shown = total;
-  const pctOf = v => Math.floor(v / CONFIG.goal * 100);
+  const pctOf = v => v > 0 ? Math.max(1, Math.floor(v / CONFIG.goal * 100)) : 0;
   $("fill").style.height = Math.min(100, total / CONFIG.goal * 100) + "%";
   const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
   const dur = still || !diff ? 0 : loud ? 1900 : 1100, t0 = performance.now(); let lastBeep = 0;
