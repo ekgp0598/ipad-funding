@@ -426,16 +426,28 @@ async function load(){
     let mine = []; try { mine = JSON.parse(store.get("demoPledges") || "[]"); } catch(e){}
     pledges = clean(SAMPLE.concat(mine)); return render(false);
   }
+  const seq = ++loadSeq, wasFirst = firstLoad; firstLoad = false;
   try {
-    const res = await fetch(CONFIG.apiUrl); pledges = clean(await res.json()); render(false);
-  } catch(e){ toast("후원 내역을 불러오지 못했어요. 새로고침해 주세요."); render(false); }
+    const res = await fetchT(CONFIG.apiUrl); const rows = clean(await res.json());
+    // 내 인증 애니메이션 중이거나, 인증 전에 출발한 오래된 응답이면 버린다
+    if (seq !== loadSeq || performance.now() < busyUntil) return;
+    pledges = rows; render(false);
+  } catch(e){
+    // 자동 새로고침 실패는 조용히 넘기고, 첫 로딩 실패만 알린다
+    if (wasFirst){ toast("후원 내역을 불러오지 못했어요. 새로고침해 주세요."); $("status").textContent = "후원 내역을 불러오지 못했어요"; }
+  }
+}
+let loadSeq = 0, firstLoad = true, busyUntil = 0;
+function fetchT(url, opt){
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 20000);
+  return fetch(url, Object.assign({signal: c.signal}, opt)).finally(() => clearTimeout(t));
 }
 async function save(p){
   if (DEMO){
     let mine = []; try { mine = JSON.parse(store.get("demoPledges") || "[]"); } catch(e){}
     mine.push(p); store.set("demoPledges", JSON.stringify(mine)); return;
   }
-  const res = await fetch(CONFIG.apiUrl, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(p)});
+  const res = await fetchT(CONFIG.apiUrl, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(p)});
   const out = await res.json(); if (!out || out.ok !== true) throw new Error("save failed");
 }
 
@@ -452,6 +464,10 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden && store.get("sent") === "1" && !$("step2").classList.contains("locked") && !store.get("done")){
     $("step2").scrollIntoView({behavior:"smooth", block:"center"}); toast("송금하셨나요? 이제 인증해 주세요!");
   }
+});
+// 카카오톡 안에서 열면 송금 화면이 같은 창에 떠서, 뒤로 왔을 때도 인증을 안내한다
+addEventListener("pageshow", () => {
+  if (store.get("sent") === "1" && !store.get("done")) setTimeout(() => toast("송금하셨다면 아래에서 인증해 주세요!"), 900);
 });
 $("barBtn").addEventListener("click", () => { audio(); $("fund").scrollIntoView({behavior:"smooth"}); });
 
@@ -488,6 +504,7 @@ $("form").addEventListener("submit", async e => {
   const p = {name, amount, msg};
   try {
     await save(p); store.set("done","1");
+    loadSeq++; busyUntil = performance.now() + 4000; setTimeout(load, 4500);
     const before = pledges.reduce((s,x) => s + x.amount, 0);
     pledges.push(p);
     document.querySelector(".stage").scrollIntoView({behavior:"smooth", block:"center"});
@@ -497,7 +514,11 @@ $("form").addEventListener("submit", async e => {
       if (before < CONFIG.goal && before + amount >= CONFIG.goal) setTimeout(() => combo("목표 달성!!"), 2300);
     }, 500);
     $("form").reset(); syncChips();
-  } catch(err){ $("err").textContent = "저장에 실패했어요. 잠시 후 다시 눌러주세요."; }
+  } catch(err){
+    // 저장은 됐는데 응답만 끊겼을 수 있으니 명단을 다시 읽어 보여준다
+    $("err").textContent = "저장 확인이 안 됐어요. 아래 명단에 내 이름이 없을 때만 다시 눌러주세요.";
+    load();
+  }
   btn.disabled = false; btn.textContent = "인증하고 게이지 올리기";
 });
 
