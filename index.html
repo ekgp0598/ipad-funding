@@ -460,6 +460,10 @@ $("chips").addEventListener("click", e => {
   $("fAmt").value = b.dataset.v; syncChips();
 });
 $("fAmt").addEventListener("input", syncChips);
+let askedAgain = false;
+function resetAsk(){ if (askedAgain){ askedAgain = false; $("err").textContent = ""; $("submitBtn").textContent = "인증하고 게이지 올리기"; } }
+$("form").addEventListener("input", resetAsk);
+$("chips").addEventListener("click", resetAsk);
 function syncChips(){ document.querySelectorAll("#chips button").forEach(b => b.classList.toggle("on", b.dataset.v === $("fAmt").value)); }
 
 // 한글 조합 중 Enter로 잘못 제출되는 것 방지
@@ -470,8 +474,17 @@ $("form").addEventListener("submit", async e => {
   if (!name) return $("err").textContent = "이름이나 별명을 적어주세요.";
   if (!(amount >= 1000)) return $("err").textContent = "금액은 1,000원 이상으로 적어주세요.";
   if (amount > 1000000) return $("err").textContent = "100만원 넘게 보내셨다고요? 생일자에게 직접 연락 주세요.";
+  const btn = $("submitBtn");
+  // 이미 인증한 사람이 또 인증하면 한 번 더 물어본다
+  if (store.get("done") === "1" && !askedAgain){
+    askedAgain = true;
+    $("err").textContent = "이미 한 번 인증하셨어요. 이번에도 " + won(amount) + " 또 송금한 거 맞나요?";
+    btn.textContent = "네, 또 송금했어요";
+    return;
+  }
+  askedAgain = false;
   $("err").textContent = "";
-  const btn = $("submitBtn"); btn.disabled = true; btn.textContent = "올리는 중…";
+  btn.disabled = true; btn.textContent = "올리는 중…";
   const p = {name, amount, msg};
   try {
     await save(p); store.set("done","1");
