@@ -370,12 +370,20 @@ function toast(t){ const el = $("toast"); el.textContent = t; el.classList.add("
 function combo(t){ const el = $("combo"); el.textContent = t; el.classList.remove("go"); void el.offsetWidth; el.classList.add("go"); }
 
 function statusText(p){
-  if (p >= 100) return "목표 달성! 이제 애플펜슬 차례";
-  if (p >= 80) return "거의 다 왔다, 케이스 색 고르는 중";
-  if (p >= 50) return "절반 돌파, 생일자 설레는 중";
-  if (p >= 20) return "아직은 아이패드 뒷판 정도";
-  if (p > 0) return "충전 케이블 하나 살 수 있음";
-  return "0원. 생일자 울고 있음";
+  if (p >= 150) return "이쯤 되면 맥북 가자";
+  if (p >= 120) return "애플펜슬 확보. 다음 타깃은 매직 키보드";
+  if (p >= 100) return "달성! 욕심은 끝이 없고 다음은 키보드";
+  if (p >= 95) return "여기서 멈추면 평생 놀림감";
+  if (p >= 80) return "결제 버튼 위에 손가락 올림";
+  if (p >= 65) return "장바구니에 담아놓고 새로고침 중";
+  if (p >= 50) return "절반 넘음. 이제 못 무름";
+  if (p >= 40) return "원준이 표정 관리 실패 중";
+  if (p >= 30) return "원준이 슬슬 애플스토어 기웃거림";
+  if (p >= 20) return "사과 로고는 살 수 있음";
+  if (p >= 10) return "당근마켓 2015년형 아이패드 가능";
+  if (p >= 5) return "케이스부터 사고 본체를 기다리는 중";
+  if (p > 0) return "아이패드 닦는 천 정도는 삼";
+  return "아직 0원. 원준이 인간관계 점검 중";
 }
 
 /* ── 금액 카운트업 + 게이지 ── */
